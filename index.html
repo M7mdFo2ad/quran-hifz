@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تحفيظ القرآن</title>
+<meta name="description" content="تحفيظ القرآن للأطفال: اسمع الآية من الشيخ محمود خليل الحصري، سجّل صوتك، وسمّع من حفظك.">
+<meta name="theme-color" content="#0c4a7c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700&display=swap">
+<style>
+@font-face{font-family:Mushaf;src:url(fonts/amiri-quran.woff2) format("woff2")}
+/* A mushaf's opening page: lapis and gold frame, white paper, one coral accent for the child's voice */
+:root{color-scheme:light;--lapis:#0c4a7c;--deep:#083557;--gold:#d9a93a;--paper:#fffdf6;--ink:#17202a;--voice:#d63d2e;--hear:#fff0b8;--mine:#ffdcd5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--lapis);color:var(--ink);font:500 17px/1.5 "Baloo Bhaijaan 2",Tahoma,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border-radius:24px;padding:6px 20px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{min-height:100%;display:flex;flex-direction:column;align-items:center}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:14px 12px}
+#back{background:#fff;color:var(--deep);font-weight:700;padding-inline:16px}
+.modes{display:flex;gap:4px;padding:5px;border-radius:30px;background:var(--deep)}
+.modes button{background:none;color:#fff;font-weight:700;font-size:18px;padding-inline:26px}
+.modes [aria-pressed=true]{background:var(--gold);color:var(--deep)}
+.pages{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:0 12px 14px}
+.pages button{min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;background:var(--deep);color:#fff;font-weight:700;font-size:18px}
+.pages .full{box-shadow:inset 0 -5px var(--gold)}
+.pages [aria-current=page]{background:#fff;color:var(--deep)}
+</style>
+<div class="top" id="top" hidden>
+  <button id="back">كل السور</button>
+  <nav class="modes" aria-label="الطريقة">
+    <button id="mLearn" aria-pressed="true">احفظ</button>
+    <button id="mTest" aria-pressed="false">سمّع</button>
+  </nav>
+</div>
+<nav class="pages" id="pages" aria-label="صفحات السورة" hidden></nav>
+
+<style>
+main{flex:1;width:100%;max-width:760px;padding:0 12px 16px;display:flex}
+main.home{padding-top:16px}
+.frame{flex:1;display:flex;padding:clamp(20px,5vw,38px);border:3px solid var(--gold);border-radius:6px;
+  background:#0a5f86 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='38' viewBox='0 0 38 38'%3E%3Cg fill='none' stroke='%23d9a93a' stroke-width='1.3'%3E%3Cpath d='M9 9h20v20H9z'/%3E%3Cpath d='M19 4.9 33.1 19 19 33.1 4.9 19z'/%3E%3Cpath d='M0 19h5M33 19h5M19 0v5M19 33v5'/%3E%3C/g%3E%3Ccircle cx='19' cy='19' r='4.5' fill='%23d9a93a'/%3E%3Ccircle cx='0' cy='0' r='4' fill='%23fff'/%3E%3Ccircle cx='38' cy='0' r='4' fill='%23fff'/%3E%3Ccircle cx='0' cy='38' r='4' fill='%23fff'/%3E%3Ccircle cx='38' cy='38' r='4' fill='%23fff'/%3E%3C/svg%3E") center/38px}
+.paper{flex:1;background:var(--paper);outline:3px solid var(--gold);box-shadow:0 0 0 7px var(--paper),0 0 0 9px var(--gold);padding:18px clamp(8px,3vw,30px) 22px;display:flex;flex-direction:column;align-items:center}
+h1{margin:0 0 10px;padding:0 34px;font:400 clamp(24px,5vw,32px)/2 Mushaf,serif;color:#fff;background:var(--lapis);border:2px solid var(--gold);border-radius:40px;box-shadow:inset 0 0 0 3px var(--lapis),inset 0 0 0 4px var(--gold)}
+#index{width:100%}
+#index h2{margin:18px 8px 0;font-size:18px;color:#8a6414}
+#index ul{list-style:none;margin:0;padding:0}
+#index li+li{border-top:1px solid #e5d7b0}
+#index button{width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) 112px;gap:4px 14px;align-items:center;text-align:start;background:none;border-radius:12px;padding:14px 8px}
+#index button:hover{background:var(--hear)}
+#index .n{grid-row:span 2;width:58px;height:58px;display:grid;place-items:center;font-size:21px;font-weight:700;color:var(--deep);background:var(--gold);clip-path:polygon(50% 0,64.6% 14.6%,85.4% 14.6%,85.4% 35.4%,100% 50%,85.4% 64.6%,85.4% 85.4%,64.6% 85.4%,50% 100%,35.4% 85.4%,14.6% 85.4%,14.6% 64.6%,0 50%,14.6% 35.4%,14.6% 14.6%,35.4% 14.6%)}
+#index .name{font:400 clamp(25px,6vw,32px)/1.7 Mushaf,serif}
+#index .size{color:#5b6670}
+#index .bar{grid-column:2;height:10px;border-radius:5px;background:#d5e4ee;overflow:hidden}
+#index .bar i{display:block;height:100%;background:var(--lapis)}
+#index .got{font-size:15px;color:#5b6670}
+#basmala{background:none;margin-bottom:8px;font:400 clamp(23px,5vw,31px)/2.2 Mushaf,serif;border-radius:12px;padding:0 14px}
+#basmala.on{background:var(--hear)}
+#sura{--c:transparent;margin:auto 0;text-align:center;font:400 clamp(25px,5.4vw,34px)/2.15 Mushaf,"Amiri Quran",serif}
+#sura.short{font-size:clamp(27px,min(6.4vw,4.3vh),42px)}
+.aya,.aya b{--band:linear-gradient(transparent 17%,var(--c) 17% 88%,transparent 88%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.aya{cursor:pointer;padding:.12em .1em;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.aya b{font-weight:400}
+.aya i{font-style:normal;color:#a9781a;white-space:nowrap}
+.aya.done i{color:var(--lapis);background:radial-gradient(50% 27% at 50% 58%,#ffd76a 97%,transparent)}
+.aya.locked{opacity:.55}
+.aya.on{--c:var(--hear);background:var(--band)}
+.aya.mine{--c:var(--mine);background:var(--band)}
+.aya.wait{animation:nod .35s 2}
+@keyframes nod{50%{opacity:.2}}
+/* recite mode: the words are covered; yellow is the verse to say, coral is recorded and waiting to be uncovered */
+.test .aya i{color:var(--deep);background:none}
+.test .aya.shut{background:none}
+.test .aya.shut b{color:transparent;--c:#d5e4ee;background:var(--band)}
+.test .aya.shut.pick b{--c:#ffdf7e}
+.test .aya.shut.said b,.test .aya.shut.mine b{--c:#f5a498}
+.foot{margin:14px 0 0;font-size:16px;color:#5b6670}
+</style>
+<main id="main"><div class="frame">
+  <div class="paper" id="home">
+    <h1>فهرس السور</h1>
+    <div id="index"></div>
+    <p class="foot" id="foot0" role="status"></p>
+  </div>
+  <div class="paper" id="reader" hidden>
+    <h1 id="title"></h1>
+    <button id="basmala" aria-label="اسمع البسملة">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</button>
+    <div id="sura"></div>
+    <p class="foot" id="foot"></p>
+  </div>
+</div></main>
+
+<style>
+.dock{position:sticky;bottom:0;width:100%;background:var(--deep);color:#fff;padding:12px 16px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;border-top:3px solid var(--gold);min-height:132px;justify-content:center;text-align:center}
+#msg{margin:0;font-size:19px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.row button{background:#fff;color:var(--deep);font-weight:700}
+.row .main{background:var(--gold)}
+.row .mic{width:78px;height:78px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--voice);color:#fff}
+.row .mic.small{width:54px;height:54px}
+.mic svg{width:52%;height:52%}
+.mic.live{animation:beat 1s infinite}
+@keyframes beat{50%{box-shadow:0 0 0 14px #d63d2e66}}
+.row .plain{background:none;color:#cfe3f2;font-weight:500;text-decoration:underline;text-underline-offset:4px;padding-inline:10px}
+</style>
+<section class="dock" id="dock" hidden>
+  <p id="msg" role="status"></p>
+  <div class="row" id="acts"></div>
+</section>
+</div>
+
+<script>
+{
+// data/index.json lists the surahs by juz; data/NNN.json holds one surah: its mushaf pages [page, first unit, last unit]
+// and its units. A unit is a verse, or one part of a long verse, cut where the sheikh pauses: {v verse, p part, n parts, t text}.
+// Recordings: audio/NNN/VVV-P.mp3
+let JUZ=[],SURAS=[];
+const $=id=>document.getElementById(id);
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), p3=n=>String(n).padStart(3,'0');
+const at=i=>S.units[i], id=i=>at(i).v+'.'+at(i).p;
+const num=i=>ar(at(i).v)+(at(i).n>1?` (جزء ${ar(at(i).p)} من ${ar(at(i).n)})`:'');
+const key=s=>'hifz-'+s.no;
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7"/></svg>';
+const STOP='<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>';
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+let S=null, done=new Set(), page=0;           // open surah, verses recorded in learn mode, page index
+let mode='learn', stage='idle', cur=null, heard=false, noMic='';
+let takes={}, tries={}, open=new Set();       // recordings from learn and recite mode (kept only while the page is open), uncovered verses
+let ayas=[], rec=null, timer=0, turn=0;
+const player=new Audio(), ahead=new Audio();  // one shared player, so phones allow it after the first tap
+ahead.preload='auto';
+
+const save=()=>write(key(S),{done:[...done],cur:mode==='learn'?cur:null,page});
+const from=()=>S.pages[page][1], to=()=>S.pages[page][2], last=()=>page===S.pages.length-1;
+const left=p=>{for(let i=S.pages[p][1];i<=S.pages[p][2];i++)if(!done.has(id(i)))return i;return-1};
+const next=()=>left(page);
+const shut=()=>{for(let i=from();i<=to();i++)if(!open.has(i))return i;return-1};
+const busy=()=>stage==='rec'||stage==='asking';
+const sheikh=i=>`audio/${p3(S.no)}/${p3(at(i).v)}-${at(i).p}.mp3`;
+const el=i=>ayas[i-from()];
+const show=i=>el(i)?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+
+function play(src,after,fail=after){
+  const t=++turn;
+  player.onended=()=>{if(t===turn)after()};
+  player.onerror=()=>{if(t===turn)fail()};
+  player.src=src;
+  player.play().catch(()=>{if(t===turn)fail()});
+}
+function quiet(){turn++;player.pause()}
+function lost(){stage='idle';draw();$('msg').textContent='الصوت ما اشتغلش. اتأكد من النت وجرّب تاني'}
+
+/* ---- index and navigation ---- */
+function home(){
+  quiet();S=null;stage='idle';
+  $('index').innerHTML=JUZ.map(j=>`<h2>${j.name}</h2><ul>${j.suras.map(s=>{
+    const n=(read(key(s)).done||[]).length,got=n>=s.units?'خلّصتها':n?`${ar(Math.max(1,Math.round(n/s.units*100)))}٪`:'لسه ما بدأتش';
+    return`<li><button data-s="${s.no}"><span class="n">${ar(s.no)}</span><span class="name">${s.name}</span><span class="size">${s.part||`${ar(s.verses)} ${s.verses<11?'آيات':'آية'}`}</span><span class="bar"><i style="width:${n/s.units*100}%"></i></span><span class="got">${got}</span></button></li>`}).join('')}</ul>`).join('');
+  frame();scrollTo(0,0);
+}
+async function enter(s){
+  quiet();
+  if(!s.data){
+    try{const q=await fetch(`data/${p3(s.no)}.json`);if(!q.ok)throw 0;s.data=await q.json()}
+    catch{location.hash='';$('foot0').textContent='السورة ما فتحتش. اتأكد من النت وجرّب تاني.';return}
+  }
+  if(location.hash!=='#'+s.no)return;         // the child already went somewhere else
+  S={...s,...s.data};const k=read(key(s));
+  done=new Set(k.done||[]);page=Math.min(Math.max(k.page|0,0),S.pages.length-1);
+  mode='learn';takes={};tries={};open=new Set();noMic='';
+  cur=k.cur??null;if(cur!=null&&(cur<from()||cur>to()))cur=null;
+  heard=cur!=null;stage=heard?'ready':'idle';
+  $('title').textContent='سورة '+s.name;$('foot0').textContent='';
+  frame();build();draw();scrollTo(0,0);if(cur!=null)show(cur);
+}
+function frame(){
+  const h=!S;$('home').hidden=!h;$('reader').hidden=$('top').hidden=$('dock').hidden=h;
+  $('pages').hidden=h||S.pages.length<2;$('main').className=h?'home':'';
+}
+function route(){
+  if(busy())stop();
+  const s=SURAS.find(s=>'#'+s.no===location.hash);
+  if(s){if(s.no!==S?.no)enter(s)}else home();
+}
+function build(){
+  $('sura').innerHTML=S.units.slice(from(),to()+1).map((u,k)=>`<span class="aya" role="button" tabindex="0" data-i="${from()+k}"><b>${u.t}</b>${u.p===u.n?`&nbsp;<i>\u06DD${ar(u.v)}</i>`:''}</span>`).join(' ');
+  ayas=[...document.querySelectorAll('.aya')];
+  $('basmala').hidden=page>0||S.no===1||S.no===9||at(0).v!==1;
+  $('foot').textContent=`صفحة ${ar(S.pages[page][0])} في المصحف`;
+}
+function goPage(p){
+  if(busy())return;
+  quiet();page=p;stage='idle';cur=null;heard=false;open.clear();tries={};save();
+  if(mode==='test')cur=from();
+  build();draw();scrollTo(0,0);
+}
+function setMode(m){
+  if(busy())return;
+  quiet();mode=m;stage='idle';heard=false;open.clear();tries={};cur=m==='test'?from():null;draw();
+  if(cur!=null)show(cur);
+}
+
+/* ---- listening and recording ---- */
+function hear(i){
+  cur=i;heard=false;stage='sheikh';draw();show(i);
+  play(sheikh(i),()=>{heard=true;stage='ready';save();draw();if(i<to())ahead.src=sheikh(i+1)},lost);
+}
+function whole(){                              // every part of a split verse, one after the other
+  const i=cur,first=i-at(i).p+1;let k=first;stage='whole';
+  const step=()=>{if(k>first+at(i).n-1){cur=i;stage='ready';return draw()}cur=k++;draw();show(cur);play(sheikh(cur),step,()=>{cur=i;lost()})};
+  step();
+}
+const voice=()=>(mode==='test'?tries:takes)[cur];
+function mine(){stage='mine';draw();play(voice(),()=>{stage='ready';draw()})}
+
+async function record(){
+  quiet();stage='asking';draw();
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){noMic=e?.name==='NotFoundError'?'مفيش مايك متوصل بالجهاز.':'المايك مقفول هنا.';stage='ready';return S&&draw()}
+  const free=()=>stream.getTracks().forEach(t=>t.stop());
+  if(!S||stage!=='asking')return free();
+  noMic='';
+  const s=S,i=cur,m=mode,parts=[];
+  try{rec=new MediaRecorder(stream);rec.start()}
+  catch{free();rec=null;noMic='التسجيل مش شغال في المتصفح ده.';stage='ready';return draw()}
+  rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  rec.onstop=()=>{
+    clearTimeout(timer);free();
+    const type=rec.mimeType;rec=null;
+    if(S!==s)return;
+    if(!parts.length){stage='ready';return draw()}
+    const box=m==='test'?tries:takes;
+    if(box[i])URL.revokeObjectURL(box[i]);
+    box[i]=URL.createObjectURL(new Blob(parts,{type}));
+    if(m==='test'){stage='ready';draw()}      // recite mode waits: the child uncovers the verse, then hears the recording
+    else{done.add(id(i));save();mine()}
+  };
+  timer=setTimeout(stop,180000);
+  stage='rec';draw();
+}
+function stop(){if(rec?.state==='recording')rec.stop()}
+function uncover(){quiet();open.add(cur);if(tries[cur])mine();else{stage='ready';draw()}}
+function pick(i){quiet();cur=i;stage='idle';draw();show(i)}
+
+function tap(i){
+  if(busy())return;
+  if(mode==='test'){
+    if(tries[i]){cur=i;return uncover()}      // recorded: uncover it (or hear it again) with the child's voice
+    return pick(i);
+  }
+  const n=next();
+  if(n>=0&&i>n){                              // a new verse waits until the one before it is recorded
+    const a=el(n);a.classList.remove('wait');void a.offsetWidth;a.classList.add('wait');show(n);
+    $('msg').textContent=`خلّص الآية ${num(n)} الأول، وبعدين دي`;return;
+  }
+  hear(i);
+}
+
+const ACT={
+  mic:record, stop, mine, uncover, whole,
+  known:()=>{quiet();for(let i=from();i<=to();i++)done.add(id(i));cur=null;heard=false;stage='idle';save();draw()},
+  again:()=>hear(cur), next:()=>hear(cur+1), page:()=>goPage(page+1), test:()=>setMode('test'),
+  said:()=>{done.add(id(cur));save();draw()},
+  sheikh:()=>{stage='sheikh';draw();play(sheikh(cur),()=>{stage='ready';draw()},lost)},
+  pickNext:()=>pick(shut()),
+  retry:()=>{open.delete(cur);if(tries[cur])URL.revokeObjectURL(tries[cur]);delete tries[cur];pick(cur)},
+  cover:()=>{open.clear();tries={};pick(from())},
+  reset:()=>{quiet();for(let i=from();i<=to();i++)done.delete(id(i));cur=null;heard=false;stage='idle';save();draw()}
+};
+const btn=(a,label,cls='')=>`<button data-a="${a}" class="${cls}">${label}</button>`;
+const mic=small=>`<button data-a="mic" class="mic ${small?'small':''}" aria-label="سجّل صوتك">${MIC}</button>`;
+
+const onward=()=>at(cur).p<at(cur).n?'كمّل باقي الآية':'الآية اللي بعدها';
+const wholeBtn=()=>at(cur).n>1&&at(cur).p===at(cur).n?btn('whole','اسمع الآية كلها'):'';
+function dock(){
+  if(stage==='sheikh'||stage==='basmala'||stage==='whole')return['اسمع الشيخ…',''];
+  if(stage==='asking')return['وافق على تشغيل المايك',''];
+  if(stage==='rec')return[mode==='test'?`قول الآية ${num(cur)} من حفظك… ولما تخلص اضغط هنا`:'قول الآية… ولما تخلص اضغط هنا',`<button data-a="stop" class="mic live" aria-label="خلصت">${STOP}</button>`];
+  if(stage==='mine')return[mode==='test'?'اسمع صوتك وتابع بعينك على الآية':'ده صوتك إنت!',''];
+  if(mode==='test'){
+    if(cur==null)cur=from();
+    if(!open.has(cur)){
+      if(tries[cur])return['اتسجّلت! اكشف الآية واسمع صوتك',btn('uncover','اكشف الآية','main')+btn('retry','سجّلها تاني')];
+      if(noMic)return[noMic+` قول الآية ${num(cur)} بصوتك واكشفها`,btn('uncover','اكشف الآية','main')+btn('mic','جرّب المايك تاني')];
+      return[`قول الآية ${num(cur)} من حفظك`,mic()+btn('uncover','اكشفها من غير تسجيل','plain')];
+    }
+    const full=wholeBtn();
+    const more=(tries[cur]?btn('mine','اسمع صوتك'):'')+btn('sheikh','اسمع الشيخ')+full+btn('retry','قولها تاني');
+    if(shut()>=0)return['قلتها صح؟',btn('pickNext',shut()===cur+1?onward():'الآية اللي بعدها','main')+more];
+    return[last()?'ما شاء الله، سمّعت لآخر السورة!':'ما شاء الله، سمّعت الصفحة كلها!',(last()?'':btn('page','الصفحة اللي بعدها','main'))+more+btn('cover','غطّي الكل وابدأ تاني','plain')];
+  }
+  const all=next()<0;
+  if(cur==null||!heard){
+    if(all)return['ما شاء الله! اضغط على أي آية تسمعها',btn('test','يلا سمّع','main')+(last()?'':btn('page','الصفحة اللي بعدها'))+btn('reset','ابدأ من الأول','plain')];
+    const some=next()>from();
+    return[some?`كمّل: اضغط على الآية ${num(next())}`:`اضغط على الآية ${num(from())} واسمع الشيخ`,(some?btn('reset','ابدأ من الأول','plain'):'')+btn('known','حافظ الصفحة دي قبل كده','plain')];
+  }
+  const again=btn('again','اسمع الشيخ تاني');
+  if(!done.has(id(cur))){
+    if(noMic)return[noMic+' قول الآية بصوتك وكمّل',btn('said','قلتها','main')+btn('mic','جرّب المايك تاني')+again];
+    return['دورك! اضغط على المايك وقول زي الشيخ',mic()+again];
+  }
+  const go=cur<to()?btn('next',onward(),'main'):all?btn('test','يلا سمّع','main'):'';
+  return[all&&cur===to()?(S.pages.every((_,p)=>left(p)<0)?'ما شاء الله! خلّصت السورة كلها':'ما شاء الله! خلّصت الصفحة'):'برافو عليك!',go+(takes[cur]?btn('mine','اسمع صوتك'):'')+again+wholeBtn()+mic(1)];
+}
+function draw(){
+  const test=mode==='test',n=next(),[m,b]=dock();
+  $('sura').className=(test?'test ':'')+(S.units.length<8?'short':'');
+  $('mLearn').setAttribute('aria-pressed',!test);$('mTest').setAttribute('aria-pressed',test);
+  ayas.forEach((a,k)=>{
+    const i=from()+k,c=['aya'],me=i===cur,cov=test&&!open.has(i);
+    if(done.has(id(i)))c.push('done');
+    if(!test&&n>=0&&i>n)c.push('locked');
+    if(cov)c.push('shut');
+    if(cov&&tries[i])c.push('said');
+    if(cov&&me)c.push('pick');
+    if(me&&(stage==='sheikh'||stage==='whole'||stage==='ready'))c.push('on');
+    if(me&&(stage==='rec'||stage==='mine'))c.push('mine');
+    a.className=c.join(' ');
+    if(cov)a.setAttribute('aria-label','الآية '+num(i)+' متغطية');else a.removeAttribute('aria-label');
+  });
+  $('basmala').className=stage==='basmala'?'on':'';
+  $('pages').innerHTML=S.pages.map((p,k)=>`<button data-p="${k}" class="${left(k)<0?'full':''}" ${k===page?'aria-current="page"':''} aria-label="الصفحة ${ar(k+1)}، من آية ${ar(p[1])} لآية ${ar(p[2])}">${ar(k+1)}</button>`).join('');
+  $('msg').textContent=m;$('acts').innerHTML=b;
+}
+
+$('index').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)location.hash=b.dataset.s});
+$('back').onclick=()=>{location.hash=''};
+$('sura').addEventListener('click',e=>{const a=e.target.closest('.aya');if(a)tap(+a.dataset.i)});
+$('sura').addEventListener('keydown',e=>{const a=e.target.closest('.aya');if(a&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(+a.dataset.i)}});
+$('acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]()});
+$('pages').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)goPage(+b.dataset.p)});
+$('basmala').onclick=()=>{if(busy())return;stage='basmala';heard=false;if(mode==='learn')cur=null;draw();play('audio/001/001-1.mp3',()=>{stage='idle';draw()},lost)};
+$('mLearn').onclick=()=>setMode('learn');$('mTest').onclick=()=>setMode('test');
+addEventListener('hashchange',route);
+fetch('data/index.json').then(q=>q.json()).then(j=>{JUZ=j;SURAS=j.flatMap(x=>x.suras);route()}).catch(()=>{$('foot0').textContent='الصفحة ما حمّلتش. اتأكد من النت وافتحها تاني.'});
+}
+</script>
+</body>
+</html>
