@@ -324,7 +324,6 @@ function tap(i){
 
 const ACT={
   mic:record, stop, mine, uncover, whole,
-  known:()=>{quiet();for(let i=from();i<=to();i++)done.add(id(i));cur=null;heard=false;stage='idle';save();draw()},
   again:()=>hear(cur), next:()=>hear(cur==null?from():cur+1), page:()=>goPage(page+1),
   said:()=>{done.add(id(cur));save();draw()},
   sheikh:()=>{stage='sheikh';draw();play(sheikh(cur),()=>{stage='ready';draw()},lost)},
@@ -397,7 +396,7 @@ function draw(){
   if(shown!==page){shown=page;const b=$('pages'),c=b.querySelector('[aria-current]');if(c){const x=c.getBoundingClientRect(),y=b.getBoundingClientRect();b.scrollLeft+=x.left-y.left-(y.width-x.width)/2;b.scrollTop+=x.top-y.top-(y.height-x.height)/2}}
   $('msg').textContent=message();$('acts').innerHTML=menu();
   const some=S.units.some((_,i)=>i>=from()&&i<=to()&&done.has(id(i)));
-  $('links').innerHTML=test||busy()?'':(some?link('reset','ابدأ الصفحة من الأول'):'')+(pageDone()?'':link('known','حافظ الصفحة دي قبل كده'));
+  $('links').innerHTML=test||busy()?'':(some?link('reset','ابدأ الصفحة من الأول'):'');
 }
 
 $('index').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;
