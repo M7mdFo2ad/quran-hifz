@@ -6,7 +6,7 @@ P=sys.argv[1];c=int(os.path.basename(P)[:3]);U=json.load(open(P));i=0
 rank=[(u['v'],u['p'],n(u['t'])) for u in U]
 while i<len(U):
     K=U[i]['n'];v=U[i]['v'];G=U[i:i+K];i+=K
-    H=[[n(heard(clip(c,v,j+1),pad)) for j in range(K)] for pad in(6000,14000)]
+    H=[[n(heard(clip(c,v,j+1),pad)) for j in range(K)] for pad in((6000,14000) if K>1 else (8000,))]
     old=[0]
     for u in G: old.append(old[-1]+len(u['t'].split(' ')))
     W=[w for u in G for w in u['t'].split(' ')]
