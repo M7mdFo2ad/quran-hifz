@@ -193,7 +193,7 @@ function list(){
 async function enter(s){
   quiet();
   if(!s.data){
-    try{const q=await fetch(`data/${p3(s.no)}.json`);if(!q.ok)throw 0;s.data=await q.json()}
+    try{const q=await fetch(`data/${p3(s.no)}.json`,{cache:'no-cache'});if(!q.ok)throw 0;s.data=await q.json()}
     catch{location.hash='';$('foot0').textContent='السورة ما فتحتش. اتأكد من النت وجرّب تاني.';return}
   }
   if(location.hash!=='#'+s.no)return;         // the child already went somewhere else
@@ -370,7 +370,7 @@ $('pages').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(
 $('basmala').onclick=()=>{if(busy())return;stage='basmala';heard=false;if(mode==='learn')cur=null;draw();play('audio/001/001-1.mp3',()=>{stage='idle';draw()},lost)};
 $('mLearn').onclick=()=>setMode('learn');$('mTest').onclick=()=>setMode('test');
 addEventListener('hashchange',route);
-fetch('data/index.json').then(q=>q.json()).then(j=>{JUZ=j;SURAS=[...new Map(j.flatMap(x=>x.suras).reverse().map(s=>[s.no,s])).values()].sort((a,b)=>a.no-b.no);route()}).catch(()=>{$('foot0').textContent='الصفحة ما حمّلتش. اتأكد من النت وافتحها تاني.'});
+fetch('data/index.json',{cache:'no-cache'}).then(q=>q.json()).then(j=>{JUZ=j;SURAS=[...new Map(j.flatMap(x=>x.suras).reverse().map(s=>[s.no,s])).values()].sort((a,b)=>a.no-b.no);route()}).catch(()=>{$('foot0').textContent='الصفحة ما حمّلتش. اتأكد من النت وافتحها تاني.'});
 }
 </script>
 </body>
