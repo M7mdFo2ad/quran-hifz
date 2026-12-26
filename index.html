@@ -25,11 +25,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="app">
 
 <style>
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:14px 12px}
-#back{background:#fff;color:var(--deep);font-weight:700;padding-inline:16px}
 .modes{display:flex;gap:4px;padding:5px;border-radius:30px;background:var(--deep)}
 .modes button{background:none;color:#fff;font-weight:700;font-size:18px;padding-inline:26px}
 .modes [aria-pressed=true]{background:var(--gold);color:var(--deep)}
@@ -39,12 +38,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border
 .pages [aria-current=page]{background:#fff;color:var(--deep)}
 </style>
 <div class="top" id="top" hidden>
-  <button id="back">كل السور</button>
   <nav class="modes" aria-label="الطريقة">
     <button id="mLearn" aria-pressed="true">احفظ</button>
     <button id="mTest" aria-pressed="false">سمّع</button>
   </nav>
 </div>
+<p id="msg" role="status" hidden></p>
 <nav class="pages" id="pages" aria-label="صفحات السورة" hidden></nav>
 
 <style>
@@ -102,26 +101,35 @@ h1{margin:0 0 10px;padding:0 34px;font:400 clamp(24px,5vw,32px)/2 Mushaf,serif;c
     <button id="basmala" aria-label="اسمع البسملة">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</button>
     <div id="sura"></div>
     <p class="foot" id="foot"></p>
+    <div class="links" id="links"></div>
   </div>
 </div></main>
 
 <style>
-.dock{position:sticky;bottom:0;width:100%;background:var(--deep);color:#fff;padding:12px 16px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;border-top:3px solid var(--gold);min-height:132px;justify-content:center;text-align:center}
-#msg{margin:0;font-size:19px;font-weight:700}
-.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-.row button{background:#fff;color:var(--deep);font-weight:700}
-.row .main{background:var(--gold)}
-.row .mic{width:78px;height:78px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--voice);color:#fff}
-.row .mic.small{width:54px;height:54px}
-.mic svg{width:52%;height:52%}
-.mic.live{animation:beat 1s infinite}
-@keyframes beat{50%{box-shadow:0 0 0 14px #d63d2e66}}
-.row .plain{background:none;color:#cfe3f2;font-weight:500;text-decoration:underline;text-underline-offset:4px;padding-inline:10px}
+/* reading view: a fixed menu on the right, the mushaf page fills the rest down to the bottom of the screen */
+.app.reading{--rail:74px;padding-inline-start:var(--rail)}
+.menu{position:fixed;inset-block:0;inset-inline-start:0;width:var(--rail);z-index:2;background:var(--deep);border-inline-end:3px solid var(--gold);color:#fff;display:flex;flex-direction:column;gap:10px;padding:10px 4px max(10px,env(safe-area-inset-bottom));overflow-y:auto}
+.menu button{width:100%;min-height:0;padding:4px 0;border-radius:14px;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;line-height:1.2;font-weight:700}
+.menu button span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--deep)}
+.menu svg{width:26px;height:26px}
+.menu .main span{background:var(--gold)}
+.menu .mic span{width:60px;height:60px;background:var(--voice);color:#fff}
+.menu .mic svg{width:32px;height:32px}
+.menu .live span{animation:beat 1s infinite}
+.menu :disabled{opacity:.35;cursor:default}
+@keyframes beat{50%{box-shadow:0 0 0 7px #d63d2e88}}
+#acts{display:flex;flex-direction:column;gap:10px;margin-top:min(12vh,110px)}
+#msg{position:sticky;top:0;z-index:1;width:100%;margin:0;padding:7px 10px;min-height:40px;background:var(--deep);color:#fff;font-size:16px;font-weight:700;text-align:center;border-bottom:2px solid var(--gold)}
+.reading .top{margin-block:10px 8px}.reading .pages{margin-top:10px}
+.links{display:flex;flex-wrap:wrap;gap:0 18px;justify-content:center}
+.links button{background:none;color:#0c4a7c;padding:4px 6px;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:700px){.reading main{padding:0 6px 8px}.reading .frame{padding:12px}.reading .paper{padding-inline:6px}}
+@media(min-width:900px){.app.reading{--rail:190px}.menu{padding-inline:12px}.menu button{flex-direction:row;font-size:17px;text-align:start;gap:12px;padding:4px 6px}.menu button:not(:disabled):hover{background:#ffffff1c}.menu .mic span{width:56px;height:56px}#msg{font-size:18px}}
 </style>
-<section class="dock" id="dock" hidden>
-  <p id="msg" role="status"></p>
-  <div class="row" id="acts"></div>
-</section>
+<aside class="menu" id="dock" aria-label="أدوات الحفظ" hidden>
+  <button id="back"></button>
+  <div id="acts"></div>
+</aside>
 </div>
 
 <script>
@@ -135,8 +143,18 @@ const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), p3=n=>String(
 const at=i=>S.units[i], id=i=>at(i).v+'.'+at(i).p;
 const num=i=>ar(at(i).v)+(at(i).n>1?` (جزء ${ar(at(i).p)} من ${ar(at(i).n)})`:'');
 const key=s=>'hifz-'+s.no;
-const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7"/></svg>';
-const STOP='<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>';
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON={
+  home:svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  mic:svg('<rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7"/>'),
+  stop:svg('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'),
+  sound:svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
+  me:svg('<circle cx="9" cy="8" r="3.5" fill="currentColor"/><path d="M3 20a6 6 0 0 1 12 0zM17 8.5a4 4 0 0 1 0 5M19.5 6a8 8 0 0 1 0 10"/>'),
+  next:svg('<path d="M15 5l-7 7 7 7"/>'), page:svg('<path d="M12 5l-7 7 7 7M19 5l-7 7 7 7"/>'),
+  eye:svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>'),
+  redo:svg('<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/>'), ok:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  all:svg('<path d="M4 6h16M4 11h16M4 16h7"/><path d="M15 14.5v6l5-3z" fill="currentColor"/>')
+};
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 
@@ -202,7 +220,7 @@ async function enter(s){
   frame();build();draw();scrollTo(0,0);if(cur!=null)show(cur);
 }
 function frame(){
-  const h=!S;$('home').hidden=!h;$('reader').hidden=$('top').hidden=$('dock').hidden=h;
+  const h=!S;$('home').hidden=!h;$('reader').hidden=$('top').hidden=$('dock').hidden=$('msg').hidden=h;$('app').className=h?'app':'app reading';
   $('pages').hidden=h||S.pages.length<2;$('main').className=h?'home':'';
 }
 function route(){
@@ -265,7 +283,7 @@ async function record(){
     if(box[i])URL.revokeObjectURL(box[i]);
     box[i]=URL.createObjectURL(new Blob(parts,{type}));
     if(m==='test'){stage='ready';draw()}      // recite mode waits: the child uncovers the verse, then hears the recording
-    else{done.add(id(i));save();mine()}
+    else{heard=true;done.add(id(i));save();mine()}
   };
   timer=setTimeout(stop,180000);
   stage='rec';draw();
@@ -286,7 +304,7 @@ function tap(i){
 const ACT={
   mic:record, stop, mine, uncover, whole,
   known:()=>{quiet();for(let i=from();i<=to();i++)done.add(id(i));cur=null;heard=false;stage='idle';save();draw()},
-  again:()=>hear(cur), next:()=>hear(cur+1), page:()=>goPage(page+1), test:()=>setMode('test'),
+  again:()=>hear(cur), next:()=>hear(cur==null?from():cur+1), page:()=>goPage(page+1), test:()=>setMode('test'),
   said:()=>{done.add(id(cur));save();draw()},
   sheikh:()=>{stage='sheikh';draw();play(sheikh(cur),()=>{stage='ready';draw()},lost)},
   pickNext:()=>pick(shut()),
@@ -294,44 +312,50 @@ const ACT={
   cover:()=>{open.clear();tries={};pick(from())},
   reset:()=>{quiet();for(let i=from();i<=to();i++)done.delete(id(i));cur=null;heard=false;stage='idle';save();draw()}
 };
-const btn=(a,label,cls='')=>`<button data-a="${a}" class="${cls}">${label}</button>`;
-const mic=small=>`<button data-a="mic" class="mic ${small?'small':''}" aria-label="سجّل صوتك">${MIC}</button>`;
+// one menu button: action, icon, short label, usable now?, look, full label for screen readers
+const btn=(a,icon,label,ok=1,cls='',full=label)=>`<button data-a="${a}" class="${cls}" aria-label="${full}" ${ok?'':'disabled'}><span>${ICON[icon]}</span>${label}</button>`;
+const link=(a,label)=>`<button data-a="${a}">${label}</button>`;
+const onward=()=>at(cur).p<at(cur).n?'كمّل الآية':'اللي بعدها';
+const pageDone=()=>left(page)<0;
 
-const onward=()=>at(cur).p<at(cur).n?'كمّل باقي الآية':'الآية اللي بعدها';
-const wholeBtn=()=>at(cur).n>1&&at(cur).p===at(cur).n?btn('whole','اسمع الآية كلها'):'';
-function dock(){
-  if(stage==='sheikh'||stage==='basmala'||stage==='whole')return['اسمع الشيخ…',''];
-  if(stage==='asking')return['وافق على تشغيل المايك',''];
-  if(stage==='rec')return[mode==='test'?`قول الآية ${num(cur)} من حفظك… ولما تخلص اضغط هنا`:'قول الآية… ولما تخلص اضغط هنا',`<button data-a="stop" class="mic live" aria-label="خلصت">${STOP}</button>`];
-  if(stage==='mine')return[mode==='test'?'اسمع صوتك وتابع بعينك على الآية':'ده صوتك إنت!',''];
+// the buttons keep their places, so the child learns them; what cannot be used now is dimmed
+function menu(){
+  const live=stage==='rec',ask=stage==='asking',on=!live&&!ask,has=cur!=null;
+  const talk=live?btn('stop','stop','خلصت',1,'mic live'):null,split=has&&at(cur).n>1&&at(cur).p===at(cur).n;
+  const whole=split?btn('whole','all','الآية كلها',on,'','اسمع الآية كلها'):'';
   if(mode==='test'){
-    if(cur==null)cur=from();
-    if(!open.has(cur)){
-      if(tries[cur])return['اتسجّلت! اكشف الآية واسمع صوتك',btn('uncover','اكشف الآية','main')+btn('retry','سجّلها تاني')];
-      if(noMic)return[noMic+` قول الآية ${num(cur)} بصوتك واكشفها`,btn('uncover','اكشف الآية','main')+btn('mic','جرّب المايك تاني')];
-      return[`قول الآية ${num(cur)} من حفظك`,mic()+btn('uncover','اكشفها من غير تسجيل','plain')];
-    }
-    const full=wholeBtn();
-    const more=(tries[cur]?btn('mine','اسمع صوتك'):'')+btn('sheikh','اسمع الشيخ')+full+btn('retry','قولها تاني');
-    if(shut()>=0)return['قلتها صح؟',btn('pickNext',shut()===cur+1?onward():'الآية اللي بعدها','main')+more];
-    return[last()?'ما شاء الله، سمّعت لآخر السورة!':'ما شاء الله، سمّعت الصفحة كلها!',(last()?'':btn('page','الصفحة اللي بعدها','main'))+more+btn('cover','غطّي الكل وابدأ تاني','plain')];
+    const shown=has&&open.has(cur),said=!!tries[cur],end=shut()<0;
+    return(talk||(shown||said?btn('retry','redo','قولها تاني',on,'mic'):btn('mic','mic','سجّل',on,'mic','سجّل صوتك')))
+      +btn('uncover','eye','اكشف',on&&has&&!shown,said&&!shown?'main':'','اكشف الآية')
+      +btn('mine','me','صوتك',on&&shown&&said,'','اسمع صوتك')
+      +btn('sheikh','sound','الشيخ',on&&shown,'','اسمع الشيخ')+(shown?whole:'')
+      +(end?(last()?btn('cover','redo','من الأول',on,'main','غطّي الكل وابدأ تاني'):btn('page','page','صفحة تانية',on,'main','الصفحة اللي بعدها'))
+        :btn('pickNext','next',shown&&shut()===cur+1?onward():'اللي بعدها',on,shown?'main':'','الآية اللي بعدها'));
   }
-  const all=left(page)<0,fwd=last()?'':btn('page','الصفحة اللي بعدها','main');
-  if(cur==null||!heard){
-    if(all)return['ما شاء الله! اضغط على أي آية تسمعها',btn('test','يلا سمّع','main')+(last()?'':btn('page','الصفحة اللي بعدها'))+btn('reset','ابدأ من الأول','plain')];
-    const some=S.units.some((_,i)=>i>=from()&&i<=to()&&done.has(id(i)));
-    return['اضغط على أي آية تسمعها',(some?btn('reset','ابدأ من الأول','plain'):'')+btn('known','حافظ الصفحة دي قبل كده','plain')];
+  const rec=has&&done.has(id(cur)),end=has?cur===to():pageDone();
+  return(talk||btn('mic','mic','سجّل',on&&has,'mic','سجّل صوتك'))
+    +btn('again','sound','الشيخ',on&&has,'','اسمع الشيخ تاني')
+    +btn('mine','me','صوتك',on&&has&&!!takes[cur],'','اسمع صوتك')+whole
+    +(end?(last()?'':btn('page','page','صفحة تانية',on,'main','الصفحة اللي بعدها')):btn('next','next',has?onward():'ابدأ',on,'main',has?'الآية اللي بعدها':'ابدأ من أول آية في الصفحة'))
+    +(noMic&&has&&!rec?btn('said','ok','قلتها',on):'')
+    +(end||pageDone()?btn('test','ok','سمّع',on,'','سمّع الصفحة'):'');
+}
+function message(){
+  if(stage==='sheikh'||stage==='basmala'||stage==='whole')return'اسمع الشيخ…';
+  if(stage==='asking')return'وافق على تشغيل المايك';
+  if(stage==='rec')return mode==='test'?`قول الآية ${num(cur)} من حفظك، وبعدين «خلصت»`:'قول الآية، وبعدين اضغط «خلصت»';
+  if(stage==='mine')return mode==='test'?'اسمع صوتك وتابع بعينك':'ده صوتك إنت!';
+  if(mode==='test'){
+    if(!open.has(cur))return tries[cur]?'اتسجّلت! اكشف الآية واسمع صوتك':noMic?noMic+` قول الآية ${num(cur)} واكشفها`:`قول الآية ${num(cur)} من حفظك`;
+    return shut()>=0?'قلتها صح؟':last()?'ما شاء الله، سمّعت لآخر السورة!':'ما شاء الله، سمّعت الصفحة كلها!';
   }
-  const again=btn('again','اسمع الشيخ تاني'),go=cur<to()?btn('next',onward(),'main'):fwd;
-  if(!done.has(id(cur))){                     // recording is optional: the way on is always there
-    if(noMic)return[noMic+' قولها بصوتك لو حابب، أو كمّل',go+btn('said','قلتها')+btn('mic','جرّب المايك تاني')+again+wholeBtn()];
-    return['سجّل صوتك لو حابب، أو كمّل',mic()+go+again+wholeBtn()];
-  }
-  const test=cur===to()?btn('test','يلا سمّع',fwd?'':'main'):'';
-  return[all?(S.pages.every((_,p)=>left(p)<0)?'ما شاء الله! خلّصت السورة كلها':'ما شاء الله! خلّصت الصفحة'):'برافو عليك!',go+test+(takes[cur]?btn('mine','اسمع صوتك'):'')+again+wholeBtn()+mic(1)];
+  if(pageDone()&&(cur==null||heard))return S.pages.every((_,p)=>left(p)<0)?'ما شاء الله! خلّصت السورة كلها':'ما شاء الله! خلّصت الصفحة';
+  if(cur==null||!heard)return'اضغط على أي آية تسمعها';
+  if(!done.has(id(cur)))return noMic?noMic+' قولها بصوتك، أو كمّل':'سجّل صوتك لو حابب، أو كمّل';
+  return'برافو عليك!';
 }
 function draw(){
-  const test=mode==='test',[m,b]=dock();
+  const test=mode==='test';if(test&&cur==null)cur=from();
   $('sura').className=(test?'test ':'')+(S.units.length<8?'short':'');
   $('mLearn').setAttribute('aria-pressed',!test);$('mTest').setAttribute('aria-pressed',test);
   ayas.forEach((a,k)=>{
@@ -349,7 +373,9 @@ function draw(){
   const g=span();
   $('pages').innerHTML=S.pages.map((p,k)=>k<g[0]||k>g[1]?'':`<button data-p="${k}" class="${left(k)<0?'full':''}" ${k===page?'aria-current="page"':''} aria-label="الصفحة ${ar(k-g[0]+1)}، من آية ${ar(at(p[1]).v)} لآية ${ar(at(p[2]).v)}">${ar(k-g[0]+1)}</button>`).join('');
   if(shown!==page){shown=page;const b=$('pages'),c=b.querySelector('[aria-current]');if(c)b.scrollLeft+=c.getBoundingClientRect().left-b.getBoundingClientRect().left-(b.clientWidth-c.clientWidth)/2}
-  $('msg').textContent=m;$('acts').innerHTML=b;
+  $('msg').textContent=message();$('acts').innerHTML=menu();
+  const some=S.units.some((_,i)=>i>=from()&&i<=to()&&done.has(id(i)));
+  $('links').innerHTML=test||busy()?'':(some?link('reset','ابدأ الصفحة من الأول'):'')+(pageDone()?'':link('known','حافظ الصفحة دي قبل كده'));
 }
 
 $('index').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;
@@ -357,10 +383,11 @@ if(b.dataset.g){const[f,t]=b.dataset.g.split(','),k='hifz-'+b.dataset.s,o=read(k
   location.hash=b.dataset.s});
 $('juz').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b){juz=+b.dataset.j;write('hifz-juz',{n:juz});$('find').value='';list()}});
 $('find').addEventListener('input',list);
+$('back').innerHTML=`<span>${ICON.home}</span>السور`;$('back').setAttribute('aria-label','كل السور');
 $('back').onclick=()=>{location.hash=''};
 $('sura').addEventListener('click',e=>{const a=e.target.closest('.aya');if(a)tap(+a.dataset.i)});
 $('sura').addEventListener('keydown',e=>{const a=e.target.closest('.aya');if(a&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(+a.dataset.i)}});
-$('acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]()});
+for(const box of['acts','links'])$(box).addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]()});
 $('pages').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)goPage(+b.dataset.p)});
 $('basmala').onclick=()=>{if(busy())return;stage='basmala';heard=false;if(mode==='learn')cur=null;draw();play('audio/001/001-1.mp3',()=>{stage='idle';draw()},lost)};
 $('mLearn').onclick=()=>setMode('learn');$('mTest').onclick=()=>setMode('test');
