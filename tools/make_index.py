@@ -22,9 +22,10 @@ for no in range(1,115):
     for u in U: assert u['t'] and os.path.getsize(f"{R}/audio/{no:03}/{u['v']:03}-{u['p']}.mp3")>4000,(no,u)
     for j in sorted({V[v-1]['juz'] for v in vs}):
         x=[v for v in vs if V[v-1]['juz']==j]
-        e={'no':no,'name':NAMES.get(no,Q[no-1]['name']),'verses':len(vs),'units':len(U)}
-        if len(x)<len(V): e['part']=f'من آية {ar(x[0])} لـ {ar(x[-1])}'
-        if x[0]>vs[0]: e['page']=next(k for k,p in enumerate(D['pages']) if U[p[2]]['v']>=x[0])
+        e={'no':no,'name':NAMES.get(no,Q[no-1]['name']),'verses':len(x),'units':sum(x[0]<=u['v']<=x[-1] for u in U)}
+        if len(x)<len(V):      # a part of a surah: its verses and its pages
+            e['part']=f'من آية {ar(x[0])} لـ {ar(x[-1])}';e['v']=[x[0],x[-1]]
+            e['p']=[next(k for k,p in enumerate(D['pages']) if U[p[2]]['v']>=x[0]),max(k for k,p in enumerate(D['pages']) if U[p[1]]['v']<=x[-1])]
         J.setdefault(j,[]).append(e)
 out=[{'juz':j,'name':name(j),'suras':s} for j,s in sorted(J.items())]
 json.dump(out,open(f'{R}/data/index.json','w'),ensure_ascii=False,indent=1)

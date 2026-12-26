@@ -33,8 +33,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border
 .modes{display:flex;gap:4px;padding:5px;border-radius:30px;background:var(--deep)}
 .modes button{background:none;color:#fff;font-weight:700;font-size:18px;padding-inline:26px}
 .modes [aria-pressed=true]{background:var(--gold);color:var(--deep)}
-.pages{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:0 12px 14px}
-.pages button{min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;background:var(--deep);color:#fff;font-weight:700;font-size:18px}
+.pages{display:flex;justify-content:safe center;gap:6px;overflow-x:auto;max-width:min(760px,100%);padding:0 12px 6px;margin:0 0 8px}
+.pages button{flex:none;min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;background:var(--deep);color:#fff;font-weight:700;font-size:18px}
 .pages .full{box-shadow:inset 0 -5px var(--gold)}
 .pages [aria-current=page]{background:#fff;color:var(--deep)}
 </style>
@@ -79,11 +79,8 @@ h1{margin:0 0 10px;padding:0 34px;font:400 clamp(24px,5vw,32px)/2 Mushaf,serif;c
 .aya b{font-weight:400}
 .aya i{font-style:normal;color:#a9781a;white-space:nowrap}
 .aya.done i{color:var(--lapis);background:radial-gradient(50% 27% at 50% 58%,#ffd76a 97%,transparent)}
-.aya.locked{opacity:.55}
 .aya.on{--c:var(--hear);background:var(--band)}
 .aya.mine{--c:var(--mine);background:var(--band)}
-.aya.wait{animation:nod .35s 2}
-@keyframes nod{50%{opacity:.2}}
 /* recite mode: the words are covered; yellow is the verse to say, coral is recorded and waiting to be uncovered */
 .test .aya i{color:var(--deep);background:none}
 .test .aya.shut{background:none}
@@ -153,7 +150,6 @@ ahead.preload='auto';
 const save=()=>write(key(S),{done:[...done],cur:mode==='learn'?cur:null,page});
 const from=()=>S.pages[page][1], to=()=>S.pages[page][2], last=()=>page===S.pages.length-1;
 const left=p=>{for(let i=S.pages[p][1];i<=S.pages[p][2];i++)if(!done.has(id(i)))return i;return-1};
-const next=()=>left(page);
 const shut=()=>{for(let i=from();i<=to();i++)if(!open.has(i))return i;return-1};
 const busy=()=>stage==='rec'||stage==='asking';
 const sheikh=i=>`audio/${p3(S.no)}/${p3(at(i).v)}-${at(i).p}.mp3`;
@@ -180,14 +176,14 @@ function home(){
 const plain=t=>t.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/^سور[هة]\s+/,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
 let juz=read('hifz-juz').n;
 const row=s=>{
-  const n=(read(key(s)).done||[]).length,got=n>=s.units?'خلّصتها':n?`${ar(Math.max(1,Math.round(n/s.units*100)))}٪`:'لسه ما بدأتش';
-  return`<li><button data-s="${s.no}" data-g="${s.page??''}"><span class="n">${ar(s.no)}</span><span class="name">${s.name}</span><span class="size">${s.part||`${ar(s.verses)} ${s.verses>2&&s.verses<11?'آيات':'آية'}`}</span><span class="bar"><i style="width:${n/s.units*100}%"></i></span><span class="got">${got}</span></button></li>`};
+  const n=(read(key(s)).done||[]).filter(d=>!s.v||parseInt(d)>=s.v[0]&&parseInt(d)<=s.v[1]).length,got=n>=s.units?'خلّصتها':n?`${ar(Math.max(1,Math.round(n/s.units*100)))}٪`:'لسه ما بدأتش';
+  return`<li><button data-s="${s.no}" data-g="${s.p??''}"><span class="n">${ar(s.no)}</span><span class="name">${s.name}</span><span class="size">${s.part||`${ar(s.verses)} ${s.verses>2&&s.verses<11?'آيات':'آية'}`}</span><span class="bar"><i style="width:${n/s.units*100}%"></i></span><span class="got">${got}</span></button></li>`};
 function list(){
   const q=plain($('find').value),j=JUZ.find(j=>j.juz===juz)||JUZ.find(j=>j.suras.some(s=>read(key(s)).done?.length))||JUZ[0];
   if(!j)return;
   $('juz').innerHTML=JUZ.map(x=>`<button data-j="${x.juz}" aria-pressed="${!q&&x===j}" aria-label="${x.name}">${ar(x.juz)}</button>`).join('');
   const exact=s=>plain(s.name)===q||String(s.no)===q;
-  const hit=q?SURAS.filter(s=>exact(s)||plain(s.name).includes(q)).sort((a,b)=>exact(b)-exact(a)):j.suras;
+  const hit=q?JUZ.flatMap(x=>x.suras).filter(s=>exact(s)||plain(s.name).includes(q)).sort((a,b)=>exact(b)-exact(a)):j.suras;
   $('index').innerHTML=`<h2>${q?(hit.length?'نتيجة البحث':'مفيش سورة بالاسم ده هنا'):j.name}</h2><ul>${hit.map(row).join('')}</ul>`;
 }
 async function enter(s){
@@ -202,7 +198,7 @@ async function enter(s){
   mode='learn';takes={};tries={};open=new Set();noMic='';
   cur=k.cur??null;if(cur!=null&&(cur<from()||cur>to()))cur=null;
   heard=cur!=null;stage=heard?'ready':'idle';
-  $('title').textContent='سورة '+s.name;$('foot0').textContent='';
+  shown=null;$('title').textContent='سورة '+s.name;$('foot0').textContent='';
   frame();build();draw();scrollTo(0,0);if(cur!=null)show(cur);
 }
 function frame(){
@@ -220,6 +216,9 @@ function build(){
   $('basmala').hidden=page>0||S.no===1||S.no===9||at(0).v!==1;
   $('foot').textContent=`صفحة ${ar(S.pages[page][0])} في المصحف`;
 }
+// the stretch of pages shown as buttons: this juz's part of the surah
+let shown=null;
+const span=()=>{const s=JUZ.flatMap(j=>j.suras).filter(s=>s.no===S.no&&s.p&&page>=s.p[0]&&page<=s.p[1]).pop();return s?s.p:[0,S.pages.length-1]};
 function goPage(p){
   if(busy())return;
   quiet();page=p;stage='idle';cur=null;heard=false;open.clear();tries={};save();
@@ -281,11 +280,6 @@ function tap(i){
     if(tries[i]){cur=i;return uncover()}      // recorded: uncover it (or hear it again) with the child's voice
     return pick(i);
   }
-  const n=next();
-  if(n>=0&&i>n){                              // a new verse waits until the one before it is recorded
-    const a=el(n);a.classList.remove('wait');void a.offsetWidth;a.classList.add('wait');show(n);
-    $('msg').textContent=`خلّص الآية ${num(n)} الأول، وبعدين دي`;return;
-  }
   hear(i);
 }
 
@@ -322,28 +316,27 @@ function dock(){
     if(shut()>=0)return['قلتها صح؟',btn('pickNext',shut()===cur+1?onward():'الآية اللي بعدها','main')+more];
     return[last()?'ما شاء الله، سمّعت لآخر السورة!':'ما شاء الله، سمّعت الصفحة كلها!',(last()?'':btn('page','الصفحة اللي بعدها','main'))+more+btn('cover','غطّي الكل وابدأ تاني','plain')];
   }
-  const all=next()<0;
+  const all=left(page)<0,fwd=last()?'':btn('page','الصفحة اللي بعدها','main');
   if(cur==null||!heard){
     if(all)return['ما شاء الله! اضغط على أي آية تسمعها',btn('test','يلا سمّع','main')+(last()?'':btn('page','الصفحة اللي بعدها'))+btn('reset','ابدأ من الأول','plain')];
-    const some=next()>from();
-    return[some?`كمّل: اضغط على الآية ${num(next())}`:`اضغط على الآية ${num(from())} واسمع الشيخ`,(some?btn('reset','ابدأ من الأول','plain'):'')+btn('known','حافظ الصفحة دي قبل كده','plain')];
+    const some=S.units.some((_,i)=>i>=from()&&i<=to()&&done.has(id(i)));
+    return['اضغط على أي آية تسمعها',(some?btn('reset','ابدأ من الأول','plain'):'')+btn('known','حافظ الصفحة دي قبل كده','plain')];
   }
-  const again=btn('again','اسمع الشيخ تاني');
-  if(!done.has(id(cur))){
-    if(noMic)return[noMic+' قول الآية بصوتك وكمّل',btn('said','قلتها','main')+btn('mic','جرّب المايك تاني')+again];
-    return['دورك! اضغط على المايك وقول زي الشيخ',mic()+again];
+  const again=btn('again','اسمع الشيخ تاني'),go=cur<to()?btn('next',onward(),'main'):fwd;
+  if(!done.has(id(cur))){                     // recording is optional: the way on is always there
+    if(noMic)return[noMic+' قولها بصوتك لو حابب، أو كمّل',go+btn('said','قلتها')+btn('mic','جرّب المايك تاني')+again+wholeBtn()];
+    return['سجّل صوتك لو حابب، أو كمّل',mic()+go+again+wholeBtn()];
   }
-  const go=cur<to()?btn('next',onward(),'main'):all?btn('test','يلا سمّع','main'):'';
-  return[all&&cur===to()?(S.pages.every((_,p)=>left(p)<0)?'ما شاء الله! خلّصت السورة كلها':'ما شاء الله! خلّصت الصفحة'):'برافو عليك!',go+(takes[cur]?btn('mine','اسمع صوتك'):'')+again+wholeBtn()+mic(1)];
+  const test=cur===to()?btn('test','يلا سمّع',fwd?'':'main'):'';
+  return[all?(S.pages.every((_,p)=>left(p)<0)?'ما شاء الله! خلّصت السورة كلها':'ما شاء الله! خلّصت الصفحة'):'برافو عليك!',go+test+(takes[cur]?btn('mine','اسمع صوتك'):'')+again+wholeBtn()+mic(1)];
 }
 function draw(){
-  const test=mode==='test',n=next(),[m,b]=dock();
+  const test=mode==='test',[m,b]=dock();
   $('sura').className=(test?'test ':'')+(S.units.length<8?'short':'');
   $('mLearn').setAttribute('aria-pressed',!test);$('mTest').setAttribute('aria-pressed',test);
   ayas.forEach((a,k)=>{
     const i=from()+k,c=['aya'],me=i===cur,cov=test&&!open.has(i);
     if(done.has(id(i)))c.push('done');
-    if(!test&&n>=0&&i>n)c.push('locked');
     if(cov)c.push('shut');
     if(cov&&tries[i])c.push('said');
     if(cov&&me)c.push('pick');
@@ -353,12 +346,14 @@ function draw(){
     if(cov)a.setAttribute('aria-label','الآية '+num(i)+' متغطية');else a.removeAttribute('aria-label');
   });
   $('basmala').className=stage==='basmala'?'on':'';
-  $('pages').innerHTML=S.pages.map((p,k)=>`<button data-p="${k}" class="${left(k)<0?'full':''}" ${k===page?'aria-current="page"':''} aria-label="الصفحة ${ar(k+1)}، من آية ${ar(at(p[1]).v)} لآية ${ar(at(p[2]).v)}">${ar(k+1)}</button>`).join('');
+  const g=span();
+  $('pages').innerHTML=S.pages.map((p,k)=>k<g[0]||k>g[1]?'':`<button data-p="${k}" class="${left(k)<0?'full':''}" ${k===page?'aria-current="page"':''} aria-label="الصفحة ${ar(k-g[0]+1)}، من آية ${ar(at(p[1]).v)} لآية ${ar(at(p[2]).v)}">${ar(k-g[0]+1)}</button>`).join('');
+  if(shown!==page){shown=page;const b=$('pages'),c=b.querySelector('[aria-current]');if(c)b.scrollLeft+=c.getBoundingClientRect().left-b.getBoundingClientRect().left-(b.clientWidth-c.clientWidth)/2}
   $('msg').textContent=m;$('acts').innerHTML=b;
 }
 
 $('index').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;
-  if(b.dataset.g!==''){const k='hifz-'+b.dataset.s,o=read(k);if((o.page|0)<+b.dataset.g)write(k,{...o,cur:null,page:+b.dataset.g})}   // a surah shared by two juz opens at this juz's part
+if(b.dataset.g){const[f,t]=b.dataset.g.split(','),k='hifz-'+b.dataset.s,o=read(k),p=o.page|0;if(p<+f||p>+t)write(k,{...o,cur:null,page:+f})}   // a part of a surah opens inside its own pages
   location.hash=b.dataset.s});
 $('juz').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b){juz=+b.dataset.j;write('hifz-juz',{n:juz});$('find').value='';list()}});
 $('find').addEventListener('input',list);

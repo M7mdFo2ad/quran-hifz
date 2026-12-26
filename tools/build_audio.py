@@ -1,9 +1,10 @@
 """Builds data/NNN.json and audio/NNN/VVV-P.mp3 for the site from the verse-by-verse recordings.
-Usage: python3 build_audio.py SURAH FIRST LAST
+Usage: python3 build_audio.py SURAH FIRST LAST [UNITS_FILE]
+With UNITS_FILE only the units are written there, so a long surah can be built in chunks and joined by join_units.py.
 Long verses are split where the sheikh pauses; the words of each part are found by speech recognition."""
 import json,sys,subprocess,re,os,difflib,unicodedata,numpy as np,sherpa_onnx
 SRC='/home/claude/r/q7h_husary_muallim';OUT='/home/claude/site';SR=24000;MAX=16
-c,a,b=map(int,sys.argv[1:])
+c,a,b=map(int,sys.argv[1:4])
 info=json.load(open('/home/claude/z/info.json'))['chapters'][c-1]
 Q=json.load(open('/home/claude/z/package/dist/quran.json'))[c-1]
 m=str.maketrans({0x657:0x8f0,0x65e:0x8f1,0x656:0x8f2})
@@ -71,6 +72,7 @@ for v in range(a,b+1):
         subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-b:a','40k',fn],input=parts[j].tobytes())
         units.append({'v':v,'p':j+1,'n':K,'t':t})
         if K>1 or q<.75: print(f'{c}:{v} {j+1}/{K} {len(parts[j])/SR:.1f}s sim={q:.2f}{"  <<CHECK" if q<.75 else ""} {t}',flush=True)
+if len(sys.argv)>4: json.dump(units,open(sys.argv[4],'w'),ensure_ascii=False);print('DONE chunk',c,a,b);sys.exit()
 pages=[]
 for i,u in enumerate(units):
     pg=info['verses'][u['v']-1]['page']
