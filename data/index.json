@@ -1,5 +1,6 @@
 [
  {
+  "juz": 1,
   "name": "الجزء الأول",
   "suras": [
    {
@@ -11,6 +12,7 @@
   ]
  },
  {
+  "juz": 25,
   "name": "الجزء الخامس والعشرون",
   "suras": [
    {
@@ -43,6 +45,459 @@
     "name": "الجاثية",
     "verses": 37,
     "units": 57
+   }
+  ]
+ },
+ {
+  "juz": 26,
+  "name": "الجزء السادس والعشرون",
+  "suras": [
+   {
+    "no": 46,
+    "name": "الأحقاف",
+    "verses": 35,
+    "units": 79
+   },
+   {
+    "no": 47,
+    "name": "محمد",
+    "verses": 38,
+    "units": 67
+   },
+   {
+    "no": 48,
+    "name": "الفتح",
+    "verses": 29,
+    "units": 67
+   },
+   {
+    "no": 49,
+    "name": "الحجرات",
+    "verses": 18,
+    "units": 42
+   },
+   {
+    "no": 50,
+    "name": "ق",
+    "verses": 45,
+    "units": 53
+   },
+   {
+    "no": 51,
+    "name": "الذاريات",
+    "verses": 60,
+    "units": 60,
+    "part": "من آية ١ لـ ٣٠"
+   }
+  ]
+ },
+ {
+  "juz": 27,
+  "name": "الجزء السابع والعشرون",
+  "suras": [
+   {
+    "no": 51,
+    "name": "الذاريات",
+    "verses": 60,
+    "units": 60,
+    "part": "من آية ٣١ لـ ٦٠",
+    "page": 2
+   },
+   {
+    "no": 52,
+    "name": "الطور",
+    "verses": 49,
+    "units": 51
+   },
+   {
+    "no": 53,
+    "name": "النجم",
+    "verses": 62,
+    "units": 73
+   },
+   {
+    "no": 54,
+    "name": "القمر",
+    "verses": 55,
+    "units": 55
+   },
+   {
+    "no": 55,
+    "name": "الرحمن",
+    "verses": 78,
+    "units": 81
+   },
+   {
+    "no": 56,
+    "name": "الواقعة",
+    "verses": 96,
+    "units": 96
+   },
+   {
+    "no": 57,
+    "name": "الحديد",
+    "verses": 29,
+    "units": 66
+   }
+  ]
+ },
+ {
+  "juz": 28,
+  "name": "الجزء الثامن والعشرون",
+  "suras": [
+   {
+    "no": 58,
+    "name": "المجادلة",
+    "verses": 22,
+    "units": 64
+   },
+   {
+    "no": 59,
+    "name": "الحشر",
+    "verses": 24,
+    "units": 52
+   },
+   {
+    "no": 60,
+    "name": "الممتحنة",
+    "verses": 13,
+    "units": 48
+   },
+   {
+    "no": 61,
+    "name": "الصف",
+    "verses": 14,
+    "units": 26
+   },
+   {
+    "no": 62,
+    "name": "الجمعة",
+    "verses": 11,
+    "units": 19
+   },
+   {
+    "no": 63,
+    "name": "المنافقون",
+    "verses": 11,
+    "units": 20
+   },
+   {
+    "no": 64,
+    "name": "التغابن",
+    "verses": 18,
+    "units": 28
+   },
+   {
+    "no": 65,
+    "name": "الطلاق",
+    "verses": 12,
+    "units": 39
+   },
+   {
+    "no": 66,
+    "name": "التحريم",
+    "verses": 12,
+    "units": 34
+   }
+  ]
+ },
+ {
+  "juz": 29,
+  "name": "الجزء التاسع والعشرون",
+  "suras": [
+   {
+    "no": 67,
+    "name": "الملك",
+    "verses": 30,
+    "units": 35
+   },
+   {
+    "no": 68,
+    "name": "القلم",
+    "verses": 52,
+    "units": 53
+   },
+   {
+    "no": 69,
+    "name": "الحاقة",
+    "verses": 52,
+    "units": 53
+   },
+   {
+    "no": 70,
+    "name": "المعارج",
+    "verses": 44,
+    "units": 44
+   },
+   {
+    "no": 71,
+    "name": "نوح",
+    "verses": 28,
+    "units": 36
+   },
+   {
+    "no": 72,
+    "name": "الجن",
+    "verses": 28,
+    "units": 32
+   },
+   {
+    "no": 73,
+    "name": "المزمل",
+    "verses": 20,
+    "units": 31
+   },
+   {
+    "no": 74,
+    "name": "المدثر",
+    "verses": 56,
+    "units": 62
+   },
+   {
+    "no": 75,
+    "name": "القيامة",
+    "verses": 40,
+    "units": 40
+   },
+   {
+    "no": 76,
+    "name": "الإنسان",
+    "verses": 31,
+    "units": 32
+   },
+   {
+    "no": 77,
+    "name": "المرسلات",
+    "verses": 50,
+    "units": 50
+   }
+  ]
+ },
+ {
+  "juz": 30,
+  "name": "الجزء الثلاثون",
+  "suras": [
+   {
+    "no": 78,
+    "name": "النبأ",
+    "verses": 40,
+    "units": 42
+   },
+   {
+    "no": 79,
+    "name": "النازعات",
+    "verses": 46,
+    "units": 46
+   },
+   {
+    "no": 80,
+    "name": "عبس",
+    "verses": 42,
+    "units": 42
+   },
+   {
+    "no": 81,
+    "name": "التكوير",
+    "verses": 29,
+    "units": 29
+   },
+   {
+    "no": 82,
+    "name": "الانفطار",
+    "verses": 19,
+    "units": 19
+   },
+   {
+    "no": 83,
+    "name": "المطففين",
+    "verses": 36,
+    "units": 36
+   },
+   {
+    "no": 84,
+    "name": "الانشقاق",
+    "verses": 25,
+    "units": 25
+   },
+   {
+    "no": 85,
+    "name": "البروج",
+    "verses": 22,
+    "units": 24
+   },
+   {
+    "no": 86,
+    "name": "الطارق",
+    "verses": 17,
+    "units": 17
+   },
+   {
+    "no": 87,
+    "name": "الأعلى",
+    "verses": 19,
+    "units": 19
+   },
+   {
+    "no": 88,
+    "name": "الغاشية",
+    "verses": 26,
+    "units": 26
+   },
+   {
+    "no": 89,
+    "name": "الفجر",
+    "verses": 30,
+    "units": 33
+   },
+   {
+    "no": 90,
+    "name": "البلد",
+    "verses": 20,
+    "units": 20
+   },
+   {
+    "no": 91,
+    "name": "الشمس",
+    "verses": 15,
+    "units": 15
+   },
+   {
+    "no": 92,
+    "name": "الليل",
+    "verses": 21,
+    "units": 21
+   },
+   {
+    "no": 93,
+    "name": "الضحى",
+    "verses": 11,
+    "units": 11
+   },
+   {
+    "no": 94,
+    "name": "الشرح",
+    "verses": 8,
+    "units": 8
+   },
+   {
+    "no": 95,
+    "name": "التين",
+    "verses": 8,
+    "units": 8
+   },
+   {
+    "no": 96,
+    "name": "العلق",
+    "verses": 19,
+    "units": 19
+   },
+   {
+    "no": 97,
+    "name": "القدر",
+    "verses": 5,
+    "units": 5
+   },
+   {
+    "no": 98,
+    "name": "البينة",
+    "verses": 8,
+    "units": 14
+   },
+   {
+    "no": 99,
+    "name": "الزلزلة",
+    "verses": 8,
+    "units": 8
+   },
+   {
+    "no": 100,
+    "name": "العاديات",
+    "verses": 11,
+    "units": 11
+   },
+   {
+    "no": 101,
+    "name": "القارعة",
+    "verses": 11,
+    "units": 11
+   },
+   {
+    "no": 102,
+    "name": "التكاثر",
+    "verses": 8,
+    "units": 8
+   },
+   {
+    "no": 103,
+    "name": "العصر",
+    "verses": 3,
+    "units": 3
+   },
+   {
+    "no": 104,
+    "name": "الهمزة",
+    "verses": 9,
+    "units": 9
+   },
+   {
+    "no": 105,
+    "name": "الفيل",
+    "verses": 5,
+    "units": 5
+   },
+   {
+    "no": 106,
+    "name": "قريش",
+    "verses": 4,
+    "units": 4
+   },
+   {
+    "no": 107,
+    "name": "الماعون",
+    "verses": 7,
+    "units": 7
+   },
+   {
+    "no": 108,
+    "name": "الكوثر",
+    "verses": 3,
+    "units": 3
+   },
+   {
+    "no": 109,
+    "name": "الكافرون",
+    "verses": 6,
+    "units": 6
+   },
+   {
+    "no": 110,
+    "name": "النصر",
+    "verses": 3,
+    "units": 3
+   },
+   {
+    "no": 111,
+    "name": "المسد",
+    "verses": 5,
+    "units": 5
+   },
+   {
+    "no": 112,
+    "name": "الإخلاص",
+    "verses": 4,
+    "units": 4
+   },
+   {
+    "no": 113,
+    "name": "الفلق",
+    "verses": 5,
+    "units": 5
+   },
+   {
+    "no": 114,
+    "name": "الناس",
+    "verses": 6,
+    "units": 6
    }
   ]
  }

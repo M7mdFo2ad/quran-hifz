@@ -54,6 +54,10 @@ main.home{padding-top:16px}
   background:#0a5f86 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='38' viewBox='0 0 38 38'%3E%3Cg fill='none' stroke='%23d9a93a' stroke-width='1.3'%3E%3Cpath d='M9 9h20v20H9z'/%3E%3Cpath d='M19 4.9 33.1 19 19 33.1 4.9 19z'/%3E%3Cpath d='M0 19h5M33 19h5M19 0v5M19 33v5'/%3E%3C/g%3E%3Ccircle cx='19' cy='19' r='4.5' fill='%23d9a93a'/%3E%3Ccircle cx='0' cy='0' r='4' fill='%23fff'/%3E%3Ccircle cx='38' cy='0' r='4' fill='%23fff'/%3E%3Ccircle cx='0' cy='38' r='4' fill='%23fff'/%3E%3Ccircle cx='38' cy='38' r='4' fill='%23fff'/%3E%3C/svg%3E") center/38px}
 .paper{flex:1;background:var(--paper);outline:3px solid var(--gold);box-shadow:0 0 0 7px var(--paper),0 0 0 9px var(--gold);padding:18px clamp(8px,3vw,30px) 22px;display:flex;flex-direction:column;align-items:center}
 h1{margin:0 0 10px;padding:0 34px;font:400 clamp(24px,5vw,32px)/2 Mushaf,serif;color:#fff;background:var(--lapis);border:2px solid var(--gold);border-radius:40px;box-shadow:inset 0 0 0 3px var(--lapis),inset 0 0 0 4px var(--gold)}
+#find{width:100%;max-width:420px;min-height:48px;margin:6px 0 12px;padding:6px 18px;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--gold);border-radius:24px}
+#juz{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#juz button{min-width:46px;min-height:44px;padding:0 10px;border-radius:12px;background:#d5e4ee;color:var(--deep);font-weight:700;font-size:18px}
+#juz [aria-pressed=true]{background:var(--lapis);color:#fff}
 #index{width:100%}
 #index h2{margin:18px 8px 0;font-size:18px;color:#8a6414}
 #index ul{list-style:none;margin:0;padding:0}
@@ -91,6 +95,8 @@ h1{margin:0 0 10px;padding:0 34px;font:400 clamp(24px,5vw,32px)/2 Mushaf,serif;c
 <main id="main"><div class="frame">
   <div class="paper" id="home">
     <h1>فهرس السور</h1>
+    <input id="find" type="search" placeholder="دوّر على سورة بالاسم أو الرقم" aria-label="دوّر على سورة" autocomplete="off">
+    <nav id="juz" aria-label="الأجزاء"></nav>
     <div id="index"></div>
     <p class="foot" id="foot0" role="status"></p>
   </div>
@@ -167,10 +173,22 @@ function lost(){stage='idle';draw();$('msg').textContent='الصوت ما اشت
 /* ---- index and navigation ---- */
 function home(){
   quiet();S=null;stage='idle';
-  $('index').innerHTML=JUZ.map(j=>`<h2>${j.name}</h2><ul>${j.suras.map(s=>{
-    const n=(read(key(s)).done||[]).length,got=n>=s.units?'خلّصتها':n?`${ar(Math.max(1,Math.round(n/s.units*100)))}٪`:'لسه ما بدأتش';
-    return`<li><button data-s="${s.no}"><span class="n">${ar(s.no)}</span><span class="name">${s.name}</span><span class="size">${s.part||`${ar(s.verses)} ${s.verses<11?'آيات':'آية'}`}</span><span class="bar"><i style="width:${n/s.units*100}%"></i></span><span class="got">${got}</span></button></li>`}).join('')}</ul>`).join('');
+  list();
   frame();scrollTo(0,0);
+}
+// the index shows one juz at a time; searching looks through all of them
+const plain=t=>t.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/^سور[هة]\s+/,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+let juz=read('hifz-juz').n;
+const row=s=>{
+  const n=(read(key(s)).done||[]).length,got=n>=s.units?'خلّصتها':n?`${ar(Math.max(1,Math.round(n/s.units*100)))}٪`:'لسه ما بدأتش';
+  return`<li><button data-s="${s.no}" data-g="${s.page??''}"><span class="n">${ar(s.no)}</span><span class="name">${s.name}</span><span class="size">${s.part||`${ar(s.verses)} ${s.verses>2&&s.verses<11?'آيات':'آية'}`}</span><span class="bar"><i style="width:${n/s.units*100}%"></i></span><span class="got">${got}</span></button></li>`};
+function list(){
+  const q=plain($('find').value),j=JUZ.find(j=>j.juz===juz)||JUZ.find(j=>j.suras.some(s=>read(key(s)).done?.length))||JUZ[0];
+  if(!j)return;
+  $('juz').innerHTML=JUZ.map(x=>`<button data-j="${x.juz}" aria-pressed="${!q&&x===j}" aria-label="${x.name}">${ar(x.juz)}</button>`).join('');
+  const exact=s=>plain(s.name)===q||String(s.no)===q;
+  const hit=q?SURAS.filter(s=>exact(s)||plain(s.name).includes(q)).sort((a,b)=>exact(b)-exact(a)):j.suras;
+  $('index').innerHTML=`<h2>${q?(hit.length?'نتيجة البحث':'مفيش سورة بالاسم ده هنا'):j.name}</h2><ul>${hit.map(row).join('')}</ul>`;
 }
 async function enter(s){
   quiet();
@@ -335,11 +353,15 @@ function draw(){
     if(cov)a.setAttribute('aria-label','الآية '+num(i)+' متغطية');else a.removeAttribute('aria-label');
   });
   $('basmala').className=stage==='basmala'?'on':'';
-  $('pages').innerHTML=S.pages.map((p,k)=>`<button data-p="${k}" class="${left(k)<0?'full':''}" ${k===page?'aria-current="page"':''} aria-label="الصفحة ${ar(k+1)}، من آية ${ar(p[1])} لآية ${ar(p[2])}">${ar(k+1)}</button>`).join('');
+  $('pages').innerHTML=S.pages.map((p,k)=>`<button data-p="${k}" class="${left(k)<0?'full':''}" ${k===page?'aria-current="page"':''} aria-label="الصفحة ${ar(k+1)}، من آية ${ar(at(p[1]).v)} لآية ${ar(at(p[2]).v)}">${ar(k+1)}</button>`).join('');
   $('msg').textContent=m;$('acts').innerHTML=b;
 }
 
-$('index').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)location.hash=b.dataset.s});
+$('index').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;
+  if(b.dataset.g!==''){const k='hifz-'+b.dataset.s,o=read(k);if((o.page|0)<+b.dataset.g)write(k,{...o,cur:null,page:+b.dataset.g})}   // a surah shared by two juz opens at this juz's part
+  location.hash=b.dataset.s});
+$('juz').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b){juz=+b.dataset.j;write('hifz-juz',{n:juz});$('find').value='';list()}});
+$('find').addEventListener('input',list);
 $('back').onclick=()=>{location.hash=''};
 $('sura').addEventListener('click',e=>{const a=e.target.closest('.aya');if(a)tap(+a.dataset.i)});
 $('sura').addEventListener('keydown',e=>{const a=e.target.closest('.aya');if(a&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(+a.dataset.i)}});
@@ -348,7 +370,7 @@ $('pages').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(
 $('basmala').onclick=()=>{if(busy())return;stage='basmala';heard=false;if(mode==='learn')cur=null;draw();play('audio/001/001-1.mp3',()=>{stage='idle';draw()},lost)};
 $('mLearn').onclick=()=>setMode('learn');$('mTest').onclick=()=>setMode('test');
 addEventListener('hashchange',route);
-fetch('data/index.json').then(q=>q.json()).then(j=>{JUZ=j;SURAS=j.flatMap(x=>x.suras);route()}).catch(()=>{$('foot0').textContent='الصفحة ما حمّلتش. اتأكد من النت وافتحها تاني.'});
+fetch('data/index.json').then(q=>q.json()).then(j=>{JUZ=j;SURAS=[...new Map(j.flatMap(x=>x.suras).reverse().map(s=>[s.no,s])).values()].sort((a,b)=>a.no-b.no);route()}).catch(()=>{$('foot0').textContent='الصفحة ما حمّلتش. اتأكد من النت وافتحها تاني.'});
 }
 </script>
 </body>

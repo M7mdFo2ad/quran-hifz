@@ -1,17 +1,31 @@
-"""Rewrites data/index.json from the surahs already built. Add a surah's juz and name here before running."""
-import json,os
-G=[('الجزء الأول',[(1,'الفاتحة')]),('الجزء الخامس والعشرون',[(41,'فصلت'),(42,'الشورى'),(43,'الزخرف'),(44,'الدخان'),(45,'الجاثية')])]
-FULL={1:7,41:54,42:53,43:89,44:59,45:37}
+"""Rewrites data/index.json from every surah built in data/. Usage: python3 make_index.py info.json quran.json
+(info.json from fawazahmed0/quran-api, quran.json from the quran-json package)"""
+import json,os,sys
+I=json.load(open(sys.argv[1]))['chapters'];Q=json.load(open(sys.argv[2]))
 ar=lambda n:str(n).translate(str.maketrans('0123456789','٠١٢٣٤٥٦٧٨٩'))
-R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));J=[]
-for name,l in G:
-    o=[]
-    for no,nm in l:
-        U=json.load(open(f'{R}/data/{no:03}.json'))['units'];vs=sorted({u['v'] for u in U})
-        assert vs==list(range(vs[0],vs[-1]+1))
-        for u in U: assert os.path.getsize(f"{R}/audio/{no:03}/{u['v']:03}-{u['p']}.mp3")>5000 and u['t']
-        e={'no':no,'name':nm,'verses':len(vs),'units':len(U)}
-        if len(vs)<FULL[no]: e['part']=f'من آية {ar(vs[0])} لـ {ar(vs[-1])}'
-        o.append(e)
-    J.append({'name':name,'suras':o})
-json.dump(J,open(f'{R}/data/index.json','w'),ensure_ascii=False,indent=1);print(J)
+ORD='الأول الثاني الثالث الرابع الخامس السادس السابع الثامن التاسع العاشر'.split()
+def name(j):
+    if j<=10: return 'الجزء '+ORD[j-1]
+    if j in(20,30): return 'الجزء '+{20:'العشرون',30:'الثلاثون'}[j]
+    one='الحادي' if j%10==1 else ORD[j%10-1]
+    return 'الجزء '+one+(' عشر' if j<20 else ' والعشرون')
+NAMES={76:'الإنسان',78:'النبأ',82:'الانفطار',84:'الانشقاق'}   # usual spelling where the source differs
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));J={}
+for no in range(1,115):
+    f=f'{R}/data/{no:03}.json'
+    if not os.path.exists(f): continue
+    D=json.load(open(f));U=D['units'];vs=sorted({u['v'] for u in U});V=I[no-1]['verses']
+    assert vs==list(range(vs[0],vs[-1]+1)),no
+    for v in vs:
+        ps=[u for u in U if u['v']==v];assert [u['p'] for u in ps]==list(range(1,ps[0]['n']+1)),(no,v)
+        assert ' '.join(u['t'] for u in ps).replace(' ','')!=''
+    for u in U: assert u['t'] and os.path.getsize(f"{R}/audio/{no:03}/{u['v']:03}-{u['p']}.mp3")>4000,(no,u)
+    for j in sorted({V[v-1]['juz'] for v in vs}):
+        x=[v for v in vs if V[v-1]['juz']==j]
+        e={'no':no,'name':NAMES.get(no,Q[no-1]['name']),'verses':len(vs),'units':len(U)}
+        if len(x)<len(V): e['part']=f'من آية {ar(x[0])} لـ {ar(x[-1])}'
+        if x[0]>vs[0]: e['page']=next(k for k,p in enumerate(D['pages']) if U[p[2]]['v']>=x[0])
+        J.setdefault(j,[]).append(e)
+out=[{'juz':j,'name':name(j),'suras':s} for j,s in sorted(J.items())]
+json.dump(out,open(f'{R}/data/index.json','w'),ensure_ascii=False,indent=1)
+print({o['juz']:(o['name'],[(s['no'],s['name'],s['units'],s.get('part'),s.get('page')) for s in o['suras']]) for o in out})

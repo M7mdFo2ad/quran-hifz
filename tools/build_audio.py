@@ -17,7 +17,7 @@ S=lambda s:''.join(sorted(unicodedata.normalize('NFD',s).replace(' ','').replace
 for i,(x,y) in enumerate(zip(text,ref)):
     if S(x)!=S(y): print('TEXT',c,i+1,x,'##',y,flush=True)
 d='/tmp/w/sherpa-onnx-whisper-base/base-'
-R=sherpa_onnx.OfflineRecognizer.from_whisper(encoder=d+'encoder.int8.onnx',decoder=d+'decoder.int8.onnx',tokens=d+'tokens.txt',language='ar',num_threads=2)
+R=sherpa_onnx.OfflineRecognizer.from_whisper(encoder=d+'encoder.int8.onnx',decoder=d+'decoder.int8.onnx',tokens=d+'tokens.txt',language='ar',num_threads=1)
 def asr(y):
     y=np.interp(np.arange(0,len(y),SR/16000),np.arange(len(y)),y).astype(np.float32);o=''
     for k in range(0,len(y),16000*28):
@@ -30,7 +30,7 @@ def cut(H,W):
     if K==1: return [0,L],[sim(H[0],''.join(T))]
     best={0:(0,[0],[])}
     for j in range(K):
-        new={}
+        new={};memo={}
         for e in range(j+1,L-(K-1-j)+1):
             if j==K-1 and e<L: continue
             for p,(score,cs,fs) in best.items():
@@ -38,7 +38,9 @@ def cut(H,W):
                 bonus=.4 if e<L and re.search('[ۖ-ۜ]',W[e-1]) else 0
                 for s in range(0 if j==0 else max(0,p-7),p+1):
                     if j==0 and s: continue
-                    q=sim(H[j],''.join(T[s:e]));v=score+q*len(H[j])+bonus-.15*(p-s)
+                    q=memo.get((s,e))
+                    if q is None: q=memo[s,e]=sim(H[j],''.join(T[s:e]))
+                    v=score+q*len(H[j])+bonus-.15*(p-s)
                     if e not in new or v>new[e][0]: new[e]=(v,cs+[e],fs+[q])
         best=new
     return best[L][1],best[L][2]
