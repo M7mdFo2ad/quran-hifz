@@ -35,8 +35,9 @@ main{max-width:900px;margin:0 auto;padding:12px 10px 40px}
 .w{--c:transparent;background:linear-gradient(transparent 17%,var(--c) 17% 88%,transparent 88%);border-radius:4px}
 .w.shut{color:transparent;--c:#d5e4ee}
 .w.fix{--c:var(--fix)}
+.w.ask{--c:#ffe88a}
 .w.helped{--c:#cfe6c4}
-.aya.on .w:not(.fix){--c:var(--hear)}
+.aya.on .w:not(.fix):not(.ask){--c:var(--hear)}
 h2{margin:0 0 6px;font-size:21px;color:var(--deep)}
 #list{list-style:none;margin:10px 0 0;padding:0}
 #list li{border-top:1px solid #e5d7b0;padding:12px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
@@ -70,7 +71,7 @@ const BASE=new URL('../tilawa/',location).href;
 let W={},P={},LAST=0;                       // words of each verse, number of audio parts of each verse, last verse
 let lib,engine,session=null,mic=null,state='off',from=1,lock=null;
 let run;                                    // everything about the current recitation
-const fresh=()=>({seen:new Set(),at:{},seq:[],errs:new Map(),helped:new Set(),pcm:[],n:0,pos:null,moved:0,lag:0});
+const fresh=()=>({seen:new Set(),at:{},seq:[],errs:new Map(),maybe:new Map(),unsure:new Map(),conf:{},open:new Set(),rest:false,helped:new Set(),pcm:[],n:0,pos:null,lag:0});
 const player=new Audio();
 
 /* ---- text ---- */
@@ -94,6 +95,23 @@ function jumps(seq){
   });
   return out;
 }
+// Words he passed that the engine could not vouch for: it said so itself, or it never placed the word, or placed it
+// with no confidence. A strange word also shakes the words right after it, so only the first of a run is marked.
+//<doubts
+function doubts(run,W,from,sure){
+  const all=[];for(const v in W)if(+v>=from)W[v].forEach((_,k)=>all.push(v+'-'+(k+1)));
+  const end=run.pos?all.indexOf(run.pos.v+'-'+run.pos.w):-1,at=k=>all.indexOf(k),out=new Set();
+  const near=(i,set)=>[i-1,i,i+1].some(j=>set.has(all[j]));
+  for(const k of run.unsure.values()){const i=at(k);if(i>=0&&!near(i,sure)&&!near(i,out))out.add(k)}
+  const weak=i=>!((run.conf[all[i]]??-1)>=.1);
+  for(let i=0;i<end-1;i++)if(weak(i)){
+    const a=i;while(i+1<end-1&&weak(i+1))i++;
+    const b=a&&all[a].endsWith('-1')?a-1:a; // blamed: a verse that starts badly follows a word that ended badly
+    if(![a-2,a-1,a,a+1].some(j=>sure.has(all[j])||out.has(all[j])))out.add(all[b]);
+  }
+  return out;
+}
+//doubts>
 function errors(){                          // word mistakes, grouped by verse
   const by={},add=(v,w,kind)=>{const e=by[v]??={v,words:new Set(),kinds:new Set()};e.words.add(w);e.kinds.add(kind)};
   for(const e of run.errs.values()){
@@ -106,6 +124,8 @@ function errors(){                          // word mistakes, grouped by verse
     if(j[v]==='order')by[v]={v:+v,words:new Set(),kinds:new Set()};
     W[v].forEach((_,k)=>add(+v,k+1,j[v]));
   }
+  const sure=new Set(Object.values(by).flatMap(e=>[...e.words].map(w=>e.v+'-'+w)));
+  for(const k of doubts(run,W,from,sure)){const[v,w]=k.split('-').map(Number);if(by[v]?.kinds.has('skip')||by[v]?.kinds.has('order'))continue;add(v,w,'unsure');(by[v].soft??=new Set()).add(w)}
   return Object.values(by).sort((a,b)=>a.v-b.v);
 }
 function paint(){
@@ -116,8 +136,13 @@ function paint(){
     W[v].forEach((_,k)=>{
       const key=v+'-'+(k+1),fix=e?.words.has(k+1);
       // open: heard, or passed over within the verses already reached
-      const open=run.seen.has(key)||run.helped.has(key)||fix||+v>=from&&(+v<far||+v===run.pos?.v&&+v*1000+k+1<=reach);
-      word(v,k+1).className='w'+(open?'':' shut')+(fix?' fix':run.helped.has(key)?' helped':'');
+      // While he recites, a word opens only after he has finished it: he is on a later word, or he has stopped talking.
+      // One the engine still doubts stays covered until it decides, so a mistake never shows first as if it were right.
+      const past=+v>=from&&(+v<far||+v===run.pos?.v&&+v*1000+k+1<=reach);
+      const said=(run.seen.has(key)||past)&&(!live||(+v*1000+k+1!==reach||run.rest)&&!run.maybe.has(key));
+      if(said||fix)run.open.add(key);
+      const open=run.open.has(key)||run.helped.has(key);
+      word(v,k+1).className='w'+(open?'':' shut')+(fix?e.soft?.has(k+1)?' ask':' fix':run.helped.has(key)?' helped':'');
     });
     aya(v).classList.toggle('pick',!live&&!done&&+v===from);
   }
@@ -128,13 +153,16 @@ function heard(e){
     const o=e.observed[0];if(e.state!=='locked'||!o||o.word.surah!==NO)return;
     const v=o.word.ayah,w=o.word.word;if(!W[v]||v<from||w>W[v].length)return;
     const key=v+'-'+w;
-    if(run.pos&&(run.pos.v!==v||run.pos.w!==w))run.moved=performance.now();
-    run.pos={v,w};run.seen.add(key);run.at[key]??=e.timeMs;
+    if(run.pos&&(run.pos.v!==v||run.pos.w!==w))run.rest=false;
+    run.pos={v,w};run.seen.add(key);run.conf[key]=Math.max(run.conf[key]??0,o.confidence);run.at[key]??=e.timeMs;
     // the first word is often shared by neighbouring verses, so a verse counts from its second word
     if((w>1||W[v].length===1)&&run.seq.at(-1)!==v)run.seq.push(v);
     follow(v,w);
     if(v===LAST&&w===W[v].length&&state==='live'){clearTimeout(run.bye);run.bye=setTimeout(()=>{if(state==='live'&&run.pos.v===LAST&&run.pos.w===W[LAST].length)stop()},4000)}
   }else if(e.type==='checker'){
+    const k=e.location.ayah+'-'+e.location.word;
+    if(e.state==='suspected')run.maybe.set(k,e.id);else if(run.maybe.get(k)===e.id)run.maybe.delete(k);
+    if(e.state==='uncertain')run.unsure.set(e.id,k);else run.unsure.delete(e.id);
     if(e.state==='confirmed')run.errs.set(e.id,e);else if(e.state!=='suspected')run.errs.delete(e.id);
   }else return;
   paint();
@@ -166,6 +194,12 @@ async function load(){
     set('ready',START());
   }catch(e){console.error(e);set('off','المراجع ما حمّلش. اتأكد من النت وجرّب تاني.')}
 }
+// He has stopped talking: well under his own recent loudness for 0.6 s
+let loud=-90,still=0;
+function rest(db){
+  loud=Math.max(db,loud-.03);still=db<loud-20?still+20:0;
+  if(still>=600&&!run.rest&&run.pos){run.rest=true;paint()}
+}
 async function start(){
   player.pause();
   let ready;
@@ -176,13 +210,13 @@ async function start(){
   session=engine.startMemorization({surah:NO,fromAyah:from,toAyah:LAST},{confirm:{after:'next-word'}});
   session.subscribe(heard);
   session.onAudio(x=>{const o=new Int16Array(x.length);for(let i=0;i<x.length;i++)o[i]=Math.max(-1,Math.min(1,x[i]))*32767;run.pcm.push(o);run.n+=o.length});
-  let raw=0;
-  try{mic=await engine.listen(session,{prepared:ready,onLevel:()=>{raw+=20;run.lag=Math.max(run.lag,raw-session.now())}})}
+  let raw=0;loud=-90;still=0;
+  try{mic=await engine.listen(session,{prepared:ready,onLevel:db=>{raw+=20;run.lag=Math.max(run.lag,raw-session.now());rest(db)}})}
   catch(e){
     session.dispose();run=fresh();paint();
     return set(before,e?.reason==='denied'?'المايك مقفول. اسمح للموقع يستخدمه من إعدادات المتصفح وجرّب تاني.':'مفيش مايك شغال على الجهاز ده.');
   }
-  $('end').hidden=true;run.moved=performance.now();
+  $('end').hidden=true;
   set('live',from===1?'سامعك… قول من أول السورة.':`سامعك… قول من الآية ${ar(from)}.`);paint();
   try{lock=await navigator.wakeLock?.request('screen')}catch{}
 }
@@ -199,7 +233,7 @@ function help(){
 }
 
 /* ---- summary ---- */
-const KIND={omitted_word:'كلمة ناقصة',wrong_word:'اتقالت كلمة مكانها',added_word:'كلمة زيادة قبلها',skip:'اتسابت',order:'مش في ترتيبها'};
+const KIND={omitted_word:'كلمة ناقصة',wrong_word:'اتقالت كلمة مكانها',added_word:'كلمة زيادة قبلها',skip:'اتسابت',order:'مش في ترتيبها',unsure:'كلمة مش واضحة، اتأكد منها'};
 function report(){
   const bad=paint(),far=run.seq.length?Math.max(...run.seq):0;
   $('end').hidden=false;
@@ -207,7 +241,7 @@ function report(){
   say(!far?'قرّب من المايك وجرّب تاني.':bad.length?'النتيجة فوق السورة. اسمع الآية من الشيخ وقارن بصوتك.':'أحسنت!');
   $('info').textContent=!far?'':`سمّع من الآية ${ar(from)} للآية ${ar(far)}.`+(run.helped.size?` طلب مساعدة في ${cnt(run.helped.size,'كلمة واحدة','كلمتين','كلمات','كلمة')}.`:'')+(run.lag>4000?` الجهاز كان بطيء (اتأخر ${ar(Math.round(run.lag/1000))} ثانية)، فممكن النتيجة تكون ناقصة.`:'');
   $('list').innerHTML=bad.map(e=>{
-    const t=W[e.v].map((w,k)=>e.words.has(k+1)&&e.words.size<W[e.v].length?`<span class="w fix">${w}</span>`:w).join(' ');
+    const t=W[e.v].map((w,k)=>e.words.has(k+1)&&e.words.size<W[e.v].length?`<span class="w ${e.soft?.has(k+1)?'ask':'fix'}">${w}</span>`:w).join(' ');
     return`<li><p><b>الآية ${ar(e.v)}</b>: ${[...e.kinds].map(k=>KIND[k]||'تتراجع').join('، ')}<q>${t}</q></p><button data-h="${e.v}">الشيخ</button><button class="me" data-m="${e.v}">صوتك</button></li>`}).join('');
   $('end').scrollIntoView({block:'center'});
 }
